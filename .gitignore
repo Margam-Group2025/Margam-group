@@ -25,3 +25,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+backend/.env

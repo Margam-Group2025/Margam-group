@@ -18,6 +18,10 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [mobileGroup, setMobileGroup] = useState('')
   const [hovered, setHovered] = useState('')
+  const [sent, setSent] = useState(false);
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState("");
+
   const location = useLocation()
   useEffect(() => { setMenuOpen(false); setHovered('') }, [location.pathname])
   useEffect(() => {
@@ -31,6 +35,55 @@ function Header() {
     { label: 'Real Estate', to: '/real-estate', children: [{ name: 'Margam Nirman', to: '/real-estate/margam-nirman' }, { name: 'Sai Annex', to: '/real-estate/sai-annex' }] },
   ]
   const simple = [{ label: 'Education', to: '/education' }, { label: 'Agriculture', to: '/agriculture' }, { label: 'About', to: '/about' }, { label: 'Insights', to: '/blog' }, { label: 'Careers', to: '/career' }]
+
+  
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError('');
+
+  const form = e.currentTarget;
+  const formData = new FormData(form);
+  const payload = Object.fromEntries(formData.entries());
+
+  try {
+    const response = await fetch('/api/contact', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    // Read response as text first
+    const responseText = await response.text();
+
+    let result = {};
+
+    try {
+      result = responseText ? JSON.parse(responseText) : {};
+    } catch {
+      throw new Error(
+        `Server returned an invalid response. Status: ${response.status}`
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Email could not be sent.');
+    }
+
+    setSent(true);
+    form.reset();
+
+  } catch (err) {
+    console.error('Contact form error:', err);
+    setError(err.message || 'Something went wrong.');
+  } finally {
+    setLoading(false);
+  }
+};
+
+
   return <header className={`site-header ${scrolled ? 'is-scrolled' : ''} ${visible ? '' : 'is-hidden'}`} onMouseLeave={() => setHovered('')}>
     <div className="header-inner"><Link className="brand" to="/" aria-label="Margam Group home"><img src="/margam_logo.png" alt="Margam Group"  className="h-12 w-auto max-w-[220px] object-contain sm:h-14 sm:max-w-[260px]"/></Link>
       <nav className="desktop-nav" aria-label="Main navigation">
@@ -60,7 +113,8 @@ function Counter({ value, suffix }) { const [count, setCount] = useState(0); use
 function Stats() { return <section className="stats-section"><div className="stats-wrap">{stats.map((s, i) => <Reveal key={s.label} className="stat-cell"><span className="stat-number"><Counter value={s.value} suffix={s.suffix}/></span><span className="stat-label">{s.label}</span><i className="stat-dot" style={{ '--delay': `${i * .13}s` }}></i></Reveal>)}</div></section> }
 function TestimonialSlider({ compact = false }) { const [active, setActive] = useState(0); const item = testimonials[active]; return <div className={`testimonial-feature ${compact ? 'compact' : ''}`}><div className="quote-symbol">“</div><div className="stars" aria-label={`${item.rating} out of 5 stars`}>{Array.from({ length: item.rating }).map((_, i) => <Star key={i} size={14} fill="currentColor"/>)}</div><blockquote>{item.quote}</blockquote><div className="quote-person"><span className="avatar-initial">{item.name.split(' ').map(n => n[0]).join('')}</span><div><strong>{item.name}</strong><span>{item.location} · {item.division}</span></div></div><div className="quote-controls"><span>0{active + 1} <i>/</i> 0{testimonials.length}</span><button aria-label="Previous review" onClick={() => setActive((active - 1 + testimonials.length) % testimonials.length)}>←</button><button aria-label="Next review" onClick={() => setActive((active + 1) % testimonials.length)}>→</button></div></div> }
 function BlogCard({ post }) { return <article className="blog-card"><Link to={`/blog/${post.slug}`} className="blog-image"><Image photo={post.image} alt=""/><span><ArrowUpRight size={17}/></span></Link><div className="blog-meta"><span>{post.category}</span><time>{post.date}</time></div><h3><Link to={`/blog/${post.slug}`}>{post.title}</Link></h3><p>{post.excerpt}</p><Link className="text-link" to={`/blog/${post.slug}`}>Read story <ArrowRight size={15}/></Link></article> }
-function CTA({ title = 'A better future is built together.', text = 'Tell us what you have in mind. We will help you find the right place to start.', button = 'Start a conversation' }) { return <section className="cta-section"><div className="cta-inner"><div className="cta-path"><span></span><span></span><span></span></div><div><span className="eyebrow"><i></i> The next step</span><h2>{title}</h2><p>{text}</p></div><Link to="/contact" className="button button-amber">{button}<ArrowUpRight size={16}/></Link></div></section> }
+function CTA
+({ title = 'A better future is built together.', text = 'Tell us what you have in mind. We will help you find the right place to start.', button = 'Start a conversation' }) { return <section className="cta-section"><div className="cta-inner"><div><span className="eyebrow"><i></i> The next step</span><h2>{title}</h2><p>{text}</p></div><Link to="/contact" className="button button-amber">{button}<ArrowUpRight size={16}/></Link></div></section> }
 function Footer() {
    return <footer className="site-footer">
     <div className="footer-main">
@@ -71,8 +125,8 @@ function Footer() {
       className="h-12 w-auto max-w-[220px] object-contain sm:h-14 sm:max-w-[260px]"
     />
   </Link>
-   <p>Building what matters, with people at the heart of every step.</p><div className="socials"><a href="https://instagram.com" aria-label="Instagram"><Camera size={17}/></a><a href="https://linkedin.com" aria-label="LinkedIn"><BriefcaseBusiness size={17}/></a><a href="https://facebook.com" aria-label="Facebook"><Users size={17}/></a></div></div><div className="footer-col"><h4>Explore</h4><Link to="/about">Our story</Link><Link to="/blog">Ideas & insights</Link><Link to="/career">Careers</Link><Link to="/testimonials">Testimonials</Link></div><div className="footer-col"><h4>Our divisions</h4>{divisions.map(d => <Link key={d.slug} to={`/${d.slug}`}>{d.name}</Link>)}</div><div className="footer-col footer-contact"><h4>Say hello</h4><span><MapPin size={15}/> Bhubaneswar, Odisha, India</span><a href="tel:+916742355600"><Phone size={15}/> +91 7749950999</a><a href="mailto:margamgroup2025@gmail.com "><Mail size={15}/> margamgroup2025gmail.com</a><form className="newsletter" onSubmit={e => { e.preventDefault(); e.currentTarget.reset(); alert('Thank you for subscribing.') }}><label htmlFor="newsletter-email">A thoughtful note, occasionally.</label><div><input id="newsletter-email" type="email" placeholder="Your email address" required/><button aria-label="Subscribe"><ArrowRight size={16}/></button></div></form></div></div><div className="footer-bottom"><span>© 2025 Margam Group. All rights reserved.</span><div><Link to="/contact">Privacy</Link><Link to="/contact">Terms</Link><span>Made for a better tomorrow.</span></div></div></footer> }
-function WhatsApp() { return <a className="whatsapp" href="https://wa.me/9177" target="_blank" rel="noreferrer" aria-label="Chat with Margam Group on WhatsApp"><span>Let&apos;s chat</span><i>W</i></a> }
+   <p>Building what matters, with people at the heart of every step.</p><div className="socials"><a href="https://www.instagram.com/margamgroup/" aria-label="Instagram"><Camera size={17}/></a><a href="https://in.linkedin.com/company/margamgroup" aria-label="LinkedIn"><BriefcaseBusiness size={17}/></a><a href="https://www.facebook.com/margamgroup/" aria-label="Facebook"><Users size={17}/></a></div></div><div className="footer-col"><h4>Explore</h4><Link to="/about">Our story</Link><Link to="/blog">Ideas & insights</Link><Link to="/career">Careers</Link><Link to="/testimonials">Testimonials</Link></div><div className="footer-col"><h4>Our divisions</h4>{divisions.map(d => <Link key={d.slug} to={`/${d.slug}`}>{d.name}</Link>)}</div><div className="footer-col footer-contact"><h4>Say hello</h4><span><MapPin size={15}/> Bhubaneswar, Odisha, India</span><a href="tel:+916742355600"><Phone size={15}/> +91 7749950999</a><a href="mailto:margamgroup2025@gmail.com "><Mail size={15}/> margamgroup2025gmail.com</a><form className="newsletter" onSubmit={e => { e.preventDefault(); e.currentTarget.reset(); alert('Thank you for subscribing.') }}><label htmlFor="newsletter-email">A thoughtful note, occasionally.</label><div><input id="newsletter-email" type="email" placeholder="Your email address" required/><button aria-label="Subscribe"><ArrowRight size={16}/></button></div></form></div></div><div className="footer-bottom"><span>© 2025 Margam Group. All rights reserved.</span><div><Link to="/contact">Privacy</Link><Link to="/contact">Terms</Link><span>Made for a better tomorrow.</span></div></div></footer> }
+function WhatsApp() { return <a className="whatsapp" href="https://wa.me/917749950999" target="_blank" rel="noreferrer" aria-label="Chat with Margam Group on WhatsApp"><span>Let&apos;s chat</span><i>W</i></a> }
 function Layout({ children }) { return <><Header/><AnimatePresence mode="wait"><motion.main key={useLocation().pathname} className="page-transition" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .24 }}>{children}</motion.main></AnimatePresence><Footer/><WhatsApp/></> }
 
 function Home() {
@@ -119,8 +173,58 @@ function PageHero({ details }) {
   );
 }
 
+
 function ContactForm({ title = 'Tell us a little about it.', type = 'contact' }) {
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError('');
+
+  const form = e.currentTarget;
+  const formData = new FormData(form);
+  const payload = Object.fromEntries(formData.entries());
+
+  try {
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/contact`, {
+    method: "POST",
+    headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(payload),
+});
+    // Read response as text first
+    const responseText = await response.text();
+
+    let result = {};
+
+    try {
+      result = responseText ? JSON.parse(responseText) : {};
+    } catch {
+      throw new Error(
+        `Server returned an invalid response. Status: ${response.status}`
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Email could not be sent.');
+    }
+
+    setSent(true);
+    form.reset();
+
+  } catch (err) {
+    console.error('Contact form error:', err);
+    setError(err.message || 'Something went wrong.');
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="form-panel">
@@ -149,11 +253,7 @@ function ContactForm({ title = 'Tell us a little about it.', type = 'contact' })
         </div>
       ) : (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSent(true);
-          }}
-          className="contact-form"
+           onSubmit={handleSubmit} className="contact-form"
         >
           <div className="form-row">
             <label>
@@ -213,9 +313,15 @@ function ContactForm({ title = 'Tell us a little about it.', type = 'contact' })
               placeholder="A little context helps us connect you with the right team."
             />
           </label>
-          <button className="button button-green" type="submit">
-            Send your message <ArrowUpRight size={16} />
+          <button
+           className="button button-green"
+           type="submit"
+           disabled={loading}
+           >
+          {loading ? 'Sending...' : 'Send your message'}
+          {!loading && <ArrowUpRight size={16} />}
           </button>
+         {error && <p className="text-red-600">{error}</p>}
           <span className="form-privacy">
             By submitting, you agree to be contacted about your enquiry.
           </span>
@@ -246,7 +352,7 @@ function BusinessCollection({ category }) {
 function AboutPage() {
   const timelineItems = [
     {
-      year: '2019',
+      year: '2011',
       title: 'A beginning in Bhubaneswar',
       text: 'Margam takes its first steps, grounded in the belief that local knowledge makes a difference.',
     },
@@ -254,6 +360,11 @@ function AboutPage() {
       year: '2024',
       title: 'Building new places',
       text: 'The group expands into real estate development and begins creating homes for growing families.',
+    },
+    {
+      year: '2025',
+      title: 'A new way to grow',
+      text: 'BricknBar and BricknBath launch, bringing better construction materials to the region.',
     },
     {
       year: '2026',
@@ -941,10 +1052,10 @@ function BlogDetail({ slug }) {
         </p>
         <div className="article-end">
           <span>Share this story</span>
-          <a href="https://www.linkedin.com" aria-label="Share on LinkedIn">
+          <a href="" aria-label="Share on LinkedIn">
             <BriefcaseBusiness size={16} />
           </a>
-          <a href="https://www.facebook.com" aria-label="Share on Facebook">
+          <a href="https://www.facebook.com/margamgroup/" aria-label="Share on Facebook">
             <Users size={16} />
           </a>
         </div>
