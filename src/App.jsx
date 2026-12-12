@@ -190,13 +190,16 @@ const handleSubmit = async (e) => {
   const payload = Object.fromEntries(formData.entries());
 
   try {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/contact`, {
+    const response = await fetch(
+  `${process.env.NEXT_PUBLIC_API_URL}/api/contact`,
+  {
     method: "POST",
     headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify(payload),
-});
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  }
+);
     // Read response as text first
     const responseText = await response.text();
 
